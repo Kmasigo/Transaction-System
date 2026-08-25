@@ -1,0 +1,257 @@
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+/**
+ * Bank System
+ * Console-based application to manage bank accounts.
+ * Features: create account, deposit, withdraw, transfer,
+ * check balance, view transaction history, list all accounts.
+ */
+public class Main {
+
+    static class Transaction {
+        String type;
+        double amount;
+        double balanceAfter;
+
+        Transaction(String type, double amount, double balanceAfter) {
+            this.type = type;
+            this.amount = amount;
+            this.balanceAfter = balanceAfter;
+        }
+
+        @Override
+        public String toString() {
+            return String.format("%-10s %-12.2f Balance after: %.2f", type, amount, balanceAfter);
+        }
+    }
+
+    static class Account {
+        int accountNumber;
+        String ownerName;
+        double balance;
+        List<Transaction> history = new ArrayList<>();
+
+        Account(int accountNumber, String ownerName, double openingBalance) {
+            this.accountNumber = accountNumber;
+            this.ownerName = ownerName;
+            this.balance = openingBalance;
+            if (openingBalance > 0) {
+                history.add(new Transaction("OPEN", openingBalance, balance));
+            }
+        }
+
+        void deposit(double amount) {
+            balance += amount;
+            history.add(new Transaction("DEPOSIT", amount, balance));
+        }
+
+        boolean withdraw(double amount) {
+            if (amount > balance) return false;
+            balance -= amount;
+            history.add(new Transaction("WITHDRAW", amount, balance));
+            return true;
+        }
+
+        void printHistory() {
+            System.out.println("--------------------------------------------------");
+            System.out.printf("Account No : %d%n", accountNumber);
+            System.out.printf("Owner      : %s%n", ownerName);
+            System.out.printf("Balance    : %.2f%n", balance);
+            System.out.println("--------------------------------------------------");
+            if (history.isEmpty()) {
+                System.out.println("No transactions yet.");
+            } else {
+                for (Transaction t : history) {
+                    System.out.println(t);
+                }
+            }
+            System.out.println("--------------------------------------------------");
+        }
+    }
+
+    static List<Account> accounts = new ArrayList<>();
+    static int nextAccountNumber = 1001;
+    static Scanner sc = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        boolean running = true;
+        while (running) {
+            printMenu();
+            String choice = sc.nextLine().trim();
+            switch (choice) {
+                case "1": createAccount(); break;
+                case "2": deposit(); break;
+                case "3": withdraw(); break;
+                case "4": transfer(); break;
+                case "5": checkBalance(); break;
+                case "6": viewHistory(); break;
+                case "7": listAccounts(); break;
+                case "8":
+                    running = false;
+                    System.out.println("Thank you for banking with us. Goodbye!");
+                    break;
+                default:
+                    System.out.println("Invalid choice. Please try again.");
+            }
+        }
+        sc.close();
+    }
+
+    static void printMenu() {
+        System.out.println("\n===== BANK SYSTEM =====");
+        System.out.println("1. Create Account");
+        System.out.println("2. Deposit");
+        System.out.println("3. Withdraw");
+        System.out.println("4. Transfer");
+        System.out.println("5. Check Balance");
+        System.out.println("6. View Transaction History");
+        System.out.println("7. List All Accounts");
+        System.out.println("8. Exit");
+        System.out.print("Enter your choice: ");
+    }
+
+    static int readInt(String prompt) {
+        System.out.print(prompt);
+        while (!sc.hasNextInt()) {
+            System.out.print("Please enter a valid number: ");
+            sc.next();
+        }
+        int val = sc.nextInt();
+        sc.nextLine();
+        return val;
+    }
+
+    static double readDouble(String prompt) {
+        System.out.print(prompt);
+        while (!sc.hasNextDouble()) {
+            System.out.print("Please enter a valid amount: ");
+            sc.next();
+        }
+        double val = sc.nextDouble();
+        sc.nextLine();
+        return val;
+    }
+
+    static Account findAccount(int accNo) {
+        for (Account a : accounts) {
+            if (a.accountNumber == accNo) return a;
+        }
+        return null;
+    }
+
+    static void createAccount() {
+        System.out.print("Enter owner name: ");
+        String name = sc.nextLine().trim();
+        if (name.isEmpty()) {
+            System.out.println("Name cannot be empty.");
+            return;
+        }
+        double opening = readDouble("Enter opening balance: ");
+        if (opening < 0) {
+            System.out.println("Opening balance cannot be negative.");
+            return;
+        }
+        Account acc = new Account(nextAccountNumber++, name, opening);
+        accounts.add(acc);
+        System.out.println("Account created successfully. Account Number = " + acc.accountNumber);
+    }
+
+    static void deposit() {
+        int accNo = readInt("Enter account number: ");
+        Account acc = findAccount(accNo);
+        if (acc == null) {
+            System.out.println("Account not found.");
+            return;
+        }
+        double amount = readDouble("Enter deposit amount: ");
+        if (amount <= 0) {
+            System.out.println("Amount must be positive.");
+            return;
+        }
+        acc.deposit(amount);
+        System.out.printf("Deposit successful. New balance: %.2f%n", acc.balance);
+    }
+
+    static void withdraw() {
+        int accNo = readInt("Enter account number: ");
+        Account acc = findAccount(accNo);
+        if (acc == null) {
+            System.out.println("Account not found.");
+            return;
+        }
+        double amount = readDouble("Enter withdrawal amount: ");
+        if (amount <= 0) {
+            System.out.println("Amount must be positive.");
+            return;
+        }
+        if (acc.withdraw(amount)) {
+            System.out.printf("Withdrawal successful. New balance: %.2f%n", acc.balance);
+        } else {
+            System.out.println("Insufficient funds.");
+        }
+    }
+
+    static void transfer() {
+        int fromNo = readInt("Enter your account number: ");
+        Account from = findAccount(fromNo);
+        if (from == null) {
+            System.out.println("Source account not found.");
+            return;
+        }
+        int toNo = readInt("Enter recipient account number: ");
+        Account to = findAccount(toNo);
+        if (to == null) {
+            System.out.println("Recipient account not found.");
+            return;
+        }
+        if (from == to) {
+            System.out.println("Cannot transfer to the same account.");
+            return;
+        }
+        double amount = readDouble("Enter transfer amount: ");
+        if (amount <= 0) {
+            System.out.println("Amount must be positive.");
+            return;
+        }
+        if (from.withdraw(amount)) {
+            to.deposit(amount);
+            System.out.printf("Transfer successful. Your new balance: %.2f%n", from.balance);
+        } else {
+            System.out.println("Insufficient funds.");
+        }
+    }
+
+    static void checkBalance() {
+        int accNo = readInt("Enter account number: ");
+        Account acc = findAccount(accNo);
+        if (acc == null) {
+            System.out.println("Account not found.");
+            return;
+        }
+        System.out.printf("Balance for account %d (%s): %.2f%n", acc.accountNumber, acc.ownerName, acc.balance);
+    }
+
+    static void viewHistory() {
+        int accNo = readInt("Enter account number: ");
+        Account acc = findAccount(accNo);
+        if (acc == null) {
+            System.out.println("Account not found.");
+            return;
+        }
+        acc.printHistory();
+    }
+
+    static void listAccounts() {
+        if (accounts.isEmpty()) {
+            System.out.println("No accounts found.");
+            return;
+        }
+        System.out.println("\n%-12s %-20s %-10s"
+                .formatted("Acc No", "Owner", "Balance"));
+        for (Account a : accounts) {
+            System.out.printf("%-12d %-20s %-10.2f%n", a.accountNumber, a.ownerName, a.balance);
+        }
+    }
+}
